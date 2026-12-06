@@ -4,18 +4,20 @@ import Link from "next/link";
 import { useMemo } from "react";
 import { useData } from "../data-context";
 import { PageHeader } from "../shell";
-import { ActivityCalendar, StackedDaily } from "../charts";
+import { ActivityCalendar, PlanUsageChart, StackedDaily } from "../charts";
 import { BarList, Card, Empty, SegmentedBar, Sparkline, StatTile } from "../ui";
 import {
   allModels,
   allProjects,
   byModel,
   byProject,
+  bySource,
   calendar,
   daily,
   dayKey,
   legacySummary,
   modelColor,
+  planSamples,
   seriesSlot,
   streaks,
   totals,
@@ -38,6 +40,10 @@ export function OverviewView() {
   const streak = useMemo(() => streaks(cal, today), [cal, today]);
   const legacy = useMemo(() => legacySummary(snapshot), [snapshot]);
   const projectOrder = allProjects(snapshot);
+  const sources = useMemo(() => bySource(views), [views]);
+  const plan = useMemo(() => planSamples(snapshot, filters.range), [snapshot, filters.range]);
+  const peak = plan.reduce((a, s) => Math.max(a, s.fh ?? 0), 0);
+  const latest = plan[plan.length - 1];
 
   const modelSeries = allModels(snapshot)
     .filter((m) => models.some((r) => r.model === m))
@@ -121,6 +127,14 @@ export function OverviewView() {
                   ]}
                 />
               </Card>
+              {sources.length > 1 && (
+                <Card title="By source" subtitle="Share of estimated cost, Claude Code vs. Cowork">
+                  <SegmentedBar
+                    format={(n) => fmtUSD(n)}
+                    parts={sources.map((s, i) => ({ label: `${s.label} · ${s.sessions} sessions`, value: s.cost, color: seriesSlot(i === 0 ? 0 : 4) }))}
+                  />
+                </Card>
+              )}
               <Card title="Model mix" subtitle="Share of estimated cost">
                 <SegmentedBar
                   format={(n) => fmtUSD(n)}
@@ -129,6 +143,23 @@ export function OverviewView() {
               </Card>
             </div>
           </div>
+
+          {plan.length > 0 && (
+            <Card
+              title="Plan usage"
+              subtitle={`Share of your plan's limits in use across chat, Cowork and Code · now ${latest.sd ?? "—"}% of the 7-day window · 5-hour peak ${peak}% · read by the desktop app while it's open · follows the date range only`}
+              table={{
+                columns: ["Reading", "5-hour window", "7-day window"],
+                rows: plan.map((s) => [
+                  new Date(s.t).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }),
+                  s.fh == null ? "—" : `${s.fh}%`,
+                  s.sd == null ? "—" : `${s.sd}%`,
+                ]),
+              }}
+            >
+              <PlanUsageChart data={plan} />
+            </Card>
+          )}
 
           <Card
             title="Coding time per day"

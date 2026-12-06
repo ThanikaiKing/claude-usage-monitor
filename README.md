@@ -1,6 +1,6 @@
 # Claude Code Usage Monitor
 
-A static Next.js dashboard for your Claude Code usage: API-equivalent cost, tokens, cache efficiency, sessions, projects, models, effort levels, subagents and tools.
+A static Next.js dashboard for your Claude Code and Cowork usage: API-equivalent cost, tokens, cache efficiency, sessions, projects, models, effort levels, subagents and tools.
 
 Claude Code keeps its logs on your machine (`~/.claude`), which a Vercel build can't reach. So there are two steps:
 
@@ -70,6 +70,12 @@ For the timer to run while you're logged out, enable lingering: `loginctl enable
 | `~/.claude/projects/**/*.jsonl` (incl. `subagents/`) | Per-call token usage, models, effort, tools and errors, titles, context growth |
 | `~/.claude/stats-cache.json` | Older daily aggregates that survive transcript pruning ("Earlier period") |
 | `~/.claude/history.jsonl` | Prompt counts per day/hour for the activity calendar. **Prompt text is never exported.** |
+| Desktop app: `local-agent-mode-sessions/**/.claude/projects/**/*.jsonl` | Cowork tasks. Same transcript format as Claude Code, so the same stats; the task title comes from the `local_<id>.json` beside each one. Shown under the project "Cowork" and the **Source** filter. |
+| Desktop app: `plan-usage-history.json` | Plan utilisation (5-hour and 7-day windows, %) for the "Plan usage" chart. Covers every product on the plan, including claude.ai chat, which has no local token logs. |
+
+The desktop app's data folder is found automatically: `%LOCALAPPDATA%\Claude-Data\<package>` or `%APPDATA%\Claude` on Windows, `~/Library/Application Support/Claude` on macOS, `~/.config/Claude` on Linux. Its layout isn't documented, so if it's missing or changes, those two sources are skipped and the rest still ingests. Chats in the Claude app itself record no token usage locally, so they only appear through plan utilisation. The desktop app's **Code** tab already writes to `~/.claude/projects`, so it's counted as Claude Code.
+
+Cowork tasks don't fire Claude Code's `SessionEnd` hook; the daily sync picks them up.
 
 Assistant records are deduplicated by `message.id`, since Claude Code writes one record per content block.
 
@@ -83,6 +89,7 @@ Assistant records are deduplicated by `message.id`, since Claude Code writes one
 npm run ingest -- --claude-dir /path/to/.claude   # read another location
 npm run ingest -- --redact                        # alias projects ("Project A"), drop titles and branches
 npm run ingest -- --since 2026-12-01              # one-off start date instead of TRACK_FROM
+npm run ingest -- --desktop-dir /path/to/Claude   # Claude desktop app data folder (Cowork, plan usage)
 ```
 
 ## Cost model
@@ -93,7 +100,7 @@ The transcript-based estimate runs a little below Claude Code's own in-session m
 
 ## Privacy
 
-`data/usage.json` holds aggregates only: no prompts, no responses, and no file paths. It does contain project names and AI-generated session titles. If the repo or deployment is public, ingest with `--redact`, or enable Vercel Deployment Protection.
+`data/usage.json` holds aggregates only: no prompts, no responses, and no file paths. It does contain project names, AI-generated session titles and Cowork task titles. If the repo or deployment is public, ingest with `--redact`, or enable Vercel Deployment Protection.
 
 ## Stack
 

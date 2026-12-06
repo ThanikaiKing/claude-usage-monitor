@@ -5,7 +5,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useData } from "./data-context";
-import { type RangeKey, allModels, allProjects } from "@/lib/aggregate";
+import { type Filters, type RangeKey, allModels, allProjects, allSources, sourceLabel } from "@/lib/aggregate";
+import type { Source } from "@/lib/types";
 import { modelLabel } from "@/lib/pricing";
 
 const NAV = [
@@ -58,12 +59,13 @@ function ThemeToggle() {
 const selectCls =
   "h-9 min-w-0 rounded-lg border border-line bg-surface-1 px-2.5 text-[13px] text-ink outline-none transition-colors hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-accent";
 
-function hasFilters(f: { range: RangeKey; project: string | null; model: string | null }) {
-  return Number(f.range !== "all") + Number(Boolean(f.project)) + Number(Boolean(f.model));
+function hasFilters(f: Filters) {
+  return Number(f.range !== "all") + Number(Boolean(f.project)) + Number(Boolean(f.model)) + Number(Boolean(f.source));
 }
 
 function FilterBar({ stacked = false }: { stacked?: boolean }) {
   const { snapshot, filters, setFilters } = useData();
+  const sources = allSources(snapshot);
   const ranges: { key: RangeKey; label: string }[] = [
     { key: "7d", label: "7D" },
     { key: "14d", label: "14D" },
@@ -119,10 +121,25 @@ function FilterBar({ stacked = false }: { stacked?: boolean }) {
           </option>
         ))}
       </select>
+      {(sources.length > 1 || filters.source) && (
+        <select
+          aria-label="Source"
+          className={clsx(selectCls, stacked && "w-full")}
+          value={filters.source ?? ""}
+          onChange={(e) => setFilters({ source: (e.target.value || null) as Source | null })}
+        >
+          <option value="">All sources</option>
+          {sources.map((s) => (
+            <option key={s} value={s}>
+              {sourceLabel(s)}
+            </option>
+          ))}
+        </select>
+      )}
       {hasFilters(filters) > 0 && (
         <button
           type="button"
-          onClick={() => setFilters({ range: "all", project: null, model: null })}
+          onClick={() => setFilters({ range: "all", project: null, model: null, source: null })}
           className={clsx("h-9 rounded-lg px-2 text-[13px] text-muted hover:text-ink", stacked && "col-span-2 border border-line")}
         >
           Reset filters
@@ -140,7 +157,7 @@ function Brand({ compact = false }: { compact?: boolean }) {
       </span>
       <span className="leading-tight">
         <span className="block text-[14px] font-semibold text-ink">Usage Monitor</span>
-        <span className="block text-[11px] text-muted">Claude Code</span>
+        <span className="block text-[11px] text-muted">Claude Code &amp; Cowork</span>
       </span>
     </Link>
   );

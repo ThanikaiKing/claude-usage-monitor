@@ -1,5 +1,5 @@
 import { costOf, legacyCost, modelLabel } from "./pricing";
-import { type ActiveSpan, type Session, type Snapshot, type Usage, addUsage, emptyUsage, inputSide, totalTokens } from "./types";
+import { type ActiveSpan, type Session, type Snapshot, type Source, type Usage, addUsage, emptyUsage, inputSide, sourceOf, totalTokens } from "./types";
 
 export type RangeKey = "7d" | "14d" | "30d" | "all";
 
@@ -7,9 +7,25 @@ export interface Filters {
   range: RangeKey;
   project: string | null;
   model: string | null;
+  source: Source | null;
 }
 
-export const DEFAULT_FILTERS: Filters = { range: "all", project: null, model: null };
+export const DEFAULT_FILTERS: Filters = { range: "all", project: null, model: null, source: null };
+
+export const SOURCES: { key: Source; label: string }[] = [
+  { key: "code", label: "Claude Code" },
+  { key: "cowork", label: "Cowork" },
+];
+export const sourceLabel = (s: Source) => SOURCES.find((x) => x.key === s)!.label;
+
+/** Sources that have at least one session in the snapshot. */
+export function allSources(snapshot: Snapshot): Source[] {
+  const seen = new Set(snapshot.sessions.map(sourceOf));
+  return SOURCES.map((s) => s.key).filter((k) => seen.has(k));
+}
+
+/** Session-level filters (project and source); range and model apply per bucket. */
+const sessionMatches = (s: Session, f: Filters) => (!f.project || s.project === f.project) && (!f.source || sourceOf(s) === f.source);
 
 const DAY_MS = 86_400_000;
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -51,7 +67,7 @@ export function applyFilters(snapshot: Snapshot, f: Filters): View[] {
   const from = rangeStart(snapshot, f.range);
   const out: View[] = [];
   for (const s of snapshot.sessions) {
-    if (f.project && s.project !== f.project) continue;
+    if (!sessionMatches(s, f)) continue;
     const byModel = new Map<string, Usage>();
     for (const b of s.buckets) {
       if (from && b.h.slice(0, 10) < from) continue;
@@ -203,7 +219,7 @@ export function daily(snapshot: Snapshot, f: Filters): DayRow[] {
   const from = rangeStart(snapshot, f.range);
   const rows = new Map<string, DayRow & { ids: Set<string> }>();
   for (const s of snapshot.sessions) {
-    if (f.project && s.project !== f.project) continue;
+    if (!sessionMatches(s, f)) continue;
     for (const b of s.buckets) {
       const day = b.h.slice(0, 10);
       if (from && day < from) continue;
@@ -227,7 +243,7 @@ export function daily(snapshot: Snapshot, f: Filters): DayRow[] {
   // Sessions with no matching usage are skipped, as in applyFilters, so days sum to totals().
   const active = activeByDay(
     snapshot.sessions.filter(
-      (s) => (!f.project || s.project === f.project) && s.buckets.some((b) => !f.model || b.model === f.model),
+      (s) => sessionMatches(s, f) && s.buckets.some((b) => !f.model || b.model === f.model),
     ),
   );
   const start = parseDay(from ?? keys[0]);
@@ -259,7 +275,7 @@ export function byModel(snapshot: Snapshot, f: Filters): ModelRow[] {
   const from = rangeStart(snapshot, f.range);
   const rows = new Map<string, ModelRow>();
   for (const s of snapshot.sessions) {
-    if (f.project && s.project !== f.project) continue;
+    if (!sessionMatches(s, f)) continue;
     for (const b of s.buckets) {
       if (from && b.h.slice(0, 10) < from) continue;
       if (f.model && b.model !== f.model) continue;
@@ -349,7 +365,7 @@ export function weekHourCalls(snapshot: Snapshot, f: Filters): number[][] {
   const from = rangeStart(snapshot, f.range);
   const grid = Array.from({ length: 7 }, () => Array<number>(24).fill(0));
   for (const s of snapshot.sessions) {
-    if (f.project && s.project !== f.project) continue;
+    if (!sessionMatches(s, f)) continue;
     for (const b of s.buckets) {
       if (from && b.h.slice(0, 10) < from) continue;
       if (f.model && b.model !== f.model) continue;
@@ -411,4 +427,34 @@ export function legacySummary(snapshot: Snapshot) {
     return { model, label: modelLabel(model), cost: c, tokens: t.in + t.out + t.cr + t.cw, ...t };
   });
   return { cost, tokens, models: models.sort((a, b) => b.cost - a.cost) };
+}
+
+export interface SourceRow {
+  source: Source;
+  label: string;
+  cost: number;
+  usage: Usage;
+  sessions: number;
+  prompts: number;
+}
+
+/** Filtered spend split by where the sessions ran. */
+export function bySource(views: View[]): SourceRow[] {
+  const rows = new Map<Source, SourceRow>();
+  for (const v of views) {
+    const src = sourceOf(v.session);
+    const r = rows.get(src) ?? rows.set(src, { source: src, label: sourceLabel(src), cost: 0, usage: emptyUsage(), sessions: 0, prompts: 0 }).get(src)!;
+    r.cost += v.cost;
+    addUsage(r.usage, v.usage);
+    r.sessions += 1;
+    r.prompts += v.session.prompts;
+  }
+  return SOURCES.map((s) => rows.get(s.key)).filter((r): r is SourceRow => !!r);
+}
+
+/** Plan samples inside the selected range (anchored like every other range, at the last active day). */
+export function planSamples(snapshot: Snapshot, range: RangeKey) {
+  const from = rangeStart(snapshot, range);
+  const fromMs = from ? parseDay(from).getTime() : -Infinity;
+  return (snapshot.planUsage ?? []).filter(([t]) => t >= fromMs).map(([t, fh, sd]) => ({ t, fh, sd }));
 }

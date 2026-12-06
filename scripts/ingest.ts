@@ -5,6 +5,13 @@
  *   npm run ingest -- --claude-dir PATH  # another location
  *   npm run ingest -- --redact           # alias project names, drop session titles
  *   npm run ingest -- --since 2026-11-01 # tracking start date (default TRACK_FROM)
+ *   npm run ingest -- --desktop-dir PATH # Claude desktop app data folder (default: found automatically)
+ *
+ * Cowork sessions from the Claude desktop app are read too. Cowork runs the same agent as Claude
+ * Code and writes the same transcript format, inside the app's local-agent-mode-sessions folder.
+ * The app's plan-usage-history.json adds plan utilisation (5-hour and 7-day windows), which spans
+ * every product on the plan. The app's data folder isn't a documented format: when it is missing
+ * or its layout changes, those parts are skipped with a warning and the rest of the ingest runs.
  *
  * The merge is cumulative: sessions found in the transcripts replace their stored copy, and
  * sessions that Claude Code has since pruned are kept, so history outlives transcript cleanup.
@@ -27,9 +34,11 @@ import {
   type LegacyDay,
   type LegacyStats,
   type MachineStats,
+  type PlanSample,
   type PromptStats,
   type Session,
   type Snapshot,
+  type Source,
   type ToolStat,
   type Turn,
   type Usage,
@@ -44,6 +53,7 @@ const argValue = (flag: string) => {
 };
 const CLAUDE_DIR = argValue("--claude-dir") ?? path.join(os.homedir(), ".claude");
 const REDACT = args.includes("--redact");
+const DESKTOP_DIR = argValue("--desktop-dir");
 /** Monitoring starts here; everything earlier is left out of the snapshot. */
 const TRACK_FROM = "2026-11-01";
 const SINCE = argValue("--since") ?? TRACK_FROM;
@@ -97,6 +107,11 @@ async function* readJsonl(file: string): AsyncGenerator<Record<string, unknown>>
 
 interface Draft {
   id: string;
+  source: Source;
+  /** Fixed project name, for sources whose cwd isn't a project (Cowork). */
+  project: string | null;
+  /** Fallback title when the transcript has no ai-title. */
+  metaTitle: string | null;
   cwd: string;
   title: string | null;
   events: number[];
@@ -122,6 +137,9 @@ function draftFor(id: string): Draft {
   if (!d) {
     d = {
       id,
+      source: "code",
+      project: null,
+      metaTitle: null,
       cwd: "",
       title: null,
       events: [],
@@ -170,7 +188,19 @@ function usageFrom(raw: Rec | undefined): Usage {
   return u;
 }
 
-async function ingestTranscript(file: string) {
+interface TranscriptOrigin {
+  source: Source;
+  project?: string;
+  title?: string | null;
+}
+
+async function ingestTranscript(file: string, origin: TranscriptOrigin = { source: "code" }) {
+  const tag = (d: Draft) => {
+    d.source = origin.source;
+    if (origin.project) d.project = origin.project;
+    if (origin.title) d.metaTitle = origin.title;
+    return d;
+  };
   const isSubFile = file.includes(`${path.sep}subagents${path.sep}`);
   if (isSubFile) {
     const meta = file.replace(/\.jsonl$/, ".meta.json");
@@ -178,7 +208,7 @@ async function ingestTranscript(file: string) {
       try {
         const m = JSON.parse(fs.readFileSync(meta, "utf8"));
         const parent = path.basename(path.dirname(path.dirname(file)));
-        const d = draftFor(parent);
+        const d = tag(draftFor(parent));
         const type = m.agentType ?? "unknown";
         d.subagents[type] = (d.subagents[type] ?? 0) + 1;
       } catch {
@@ -190,7 +220,7 @@ async function ingestTranscript(file: string) {
   for await (const rec of readJsonl(file)) {
     const sessionId = (rec.sessionId ?? rec.session_id) as string | undefined;
     if (!sessionId) continue;
-    const d = draftFor(sessionId);
+    const d = tag(draftFor(sessionId));
     const type = rec.type as string;
 
     if (type === "ai-title" && typeof rec.aiTitle === "string") {
@@ -304,10 +334,11 @@ function finalize(d: Draft): Session | null {
   });
   return {
     id: d.id,
-    project: projectName(d.cwd),
+    source: d.source,
+    project: d.project ?? projectName(d.cwd),
     // Full paths reveal the local username and are not shown anywhere; keep only the project name.
     cwd: "",
-    title: d.title,
+    title: d.title ?? d.metaTitle,
     start: events[0],
     end: events[events.length - 1],
     activeMs,
@@ -324,6 +355,102 @@ function finalize(d: Draft): Session | null {
     turns: compact,
     reportedCostUSD: d.reportedCostUSD,
   };
+}
+
+/** Candidate Claude desktop app data folders, most likely first; only existing ones are returned. */
+function desktopDirs(): string[] {
+  if (DESKTOP_DIR) return fs.existsSync(DESKTOP_DIR) ? [DESKTOP_DIR] : [];
+  const home = os.homedir();
+  const out: string[] = [];
+  const subdirs = (dir: string) => {
+    try {
+      return fs.readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => path.join(dir, e.name));
+    } catch {
+      return [];
+    }
+  };
+  if (process.platform === "win32") {
+    const local = process.env.LOCALAPPDATA ?? path.join(home, "AppData", "Local");
+    const roaming = process.env.APPDATA ?? path.join(home, "AppData", "Roaming");
+    // Store (MSIX) installs keep their data in Claude-Data\<package id>; older installs in %APPDATA%\Claude.
+    out.push(...subdirs(path.join(local, "Claude-Data")), path.join(roaming, "Claude"));
+    for (const pkg of subdirs(path.join(local, "Packages")).filter((p) => /[\\/]Claude_[^\\/]+$/.test(p)))
+      out.push(path.join(pkg, "LocalCache", "Roaming", "Claude"));
+  } else if (process.platform === "darwin") {
+    out.push(path.join(home, "Library", "Application Support", "Claude"));
+  } else {
+    out.push(path.join(process.env.XDG_CONFIG_HOME ?? path.join(home, ".config"), "Claude"));
+  }
+  return out.filter(
+    (d) => fs.existsSync(path.join(d, "local-agent-mode-sessions")) || fs.existsSync(path.join(d, "plan-usage-history.json")),
+  );
+}
+
+/**
+ * Cowork transcripts: local-agent-mode-sessions/<account>/<org>/local_<id>/.claude/projects/**.jsonl,
+ * each beside a local_<id>.json that holds the task title.
+ */
+function coworkTranscripts(dirs: string[]): { file: string; origin: TranscriptOrigin }[] {
+  const out: { file: string; origin: TranscriptOrigin }[] = [];
+  for (const dir of dirs) {
+    const root = path.join(dir, "local-agent-mode-sessions");
+    try {
+      for (const account of fs.readdirSync(root, { withFileTypes: true })) {
+        if (!account.isDirectory()) continue;
+        for (const org of fs.readdirSync(path.join(root, account.name), { withFileTypes: true })) {
+          if (!org.isDirectory()) continue;
+          const orgDir = path.join(root, account.name, org.name);
+          for (const task of fs.readdirSync(orgDir, { withFileTypes: true })) {
+            if (!task.isDirectory() || !task.name.startsWith("local_")) continue;
+            let title: string | null = null;
+            try {
+              const meta = JSON.parse(fs.readFileSync(path.join(orgDir, `${task.name}.json`), "utf8"));
+              if (typeof meta.title === "string") title = meta.title;
+            } catch {
+              /* no metadata; the transcript's own title is used */
+            }
+            for (const file of listTranscripts(path.join(orgDir, task.name, ".claude", "projects")))
+              out.push({ file, origin: { source: "cowork", project: "Cowork", title } });
+          }
+        }
+      }
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code !== "ENOENT") console.warn(`Skipping Cowork sessions in ${root}: ${(err as Error).message}`);
+    }
+  }
+  return out;
+}
+
+/** Plan utilisation samples from the desktop app, for the most-sampled org (the user's own plan). */
+function readPlanUsage(dirs: string[]): PlanSample[] {
+  const byOrg = new Map<string, PlanSample[]>();
+  for (const dir of dirs) {
+    const file = path.join(dir, "plan-usage-history.json");
+    if (!fs.existsSync(file)) continue;
+    try {
+      const raw = JSON.parse(fs.readFileSync(file, "utf8"));
+      for (const s of raw.samples ?? []) {
+        if (typeof s?.t !== "number" || s.t < SINCE_MS) continue;
+        const pct = (v: unknown) => (typeof v === "number" ? v : null);
+        const fh = pct(s.u?.fh);
+        const sd = pct(s.u?.sd);
+        if (fh === null && sd === null) continue;
+        const org = String(s.org ?? "");
+        (byOrg.get(org) ?? byOrg.set(org, []).get(org)!).push([s.t, fh, sd]);
+      }
+    } catch (err) {
+      console.warn(`Skipping plan usage in ${file}: ${(err as Error).message}`);
+    }
+  }
+  return [...byOrg.values()].sort((a, b) => b.length - a.length)[0] ?? [];
+}
+
+/** Union of stored and fresh samples, keyed by timestamp, oldest first. */
+function mergePlanUsage(previous: PlanSample[] | undefined, fresh: PlanSample[]): PlanSample[] {
+  const byT = new Map<number, PlanSample>();
+  for (const s of previous ?? []) if (s[0] >= SINCE_MS) byT.set(s[0], s);
+  for (const s of fresh) byT.set(s[0], s);
+  return [...byT.values()].sort((a, b) => a[0] - b[0]);
 }
 
 function readLegacy(): LegacyStats {
@@ -511,6 +638,11 @@ async function main() {
   files.sort((a, b) => Number(a.includes(`${path.sep}subagents${path.sep}`)) - Number(b.includes(`${path.sep}subagents${path.sep}`)));
   for (const f of files) await ingestTranscript(f);
 
+  const desktop = desktopDirs();
+  const cowork = coworkTranscripts(desktop);
+  cowork.sort((a, b) => Number(a.file.includes(`${path.sep}subagents${path.sep}`)) - Number(b.file.includes(`${path.sep}subagents${path.sep}`)));
+  for (const c of cowork) await ingestTranscript(c.file, c.origin);
+
   const fresh = [...drafts.values()].map(finalize).filter((s): s is Session => s !== null);
 
   let prevSnapshot: Partial<Snapshot> | null = null;
@@ -539,6 +671,7 @@ async function main() {
     legacy: combineLegacy(Object.values(machines).map((m) => m.legacy)),
     prompts: combinePrompts(Object.values(machines).map((m) => m.prompts)),
     machines,
+    planUsage: mergePlanUsage(prevSnapshot?.planUsage, readPlanUsage(desktop)),
     redacted: false,
   };
   if (REDACT) snapshot = redact(snapshot);
@@ -551,9 +684,10 @@ async function main() {
 
   const calls = sessions.reduce((n, s) => n + s.buckets.reduce((m, b) => m + b.u.n, 0), 0);
   const kept = sessions.length - fresh.length;
+  const coworkCount = sessions.filter((s) => s.source === "cowork").length;
   console.log(
     `Wrote ${path.relative(process.cwd(), OUT)}: ${sessions.length} sessions (${fresh.length} from transcripts, ${kept} retained), ` +
-      `${calls} API responses, ${Object.keys(machines).length} machine(s), ${(fs.statSync(OUT).size / 1024).toFixed(0)} KB, since ${SINCE}${REDACT ? ", redacted" : ""}.`,
+      `${calls} API responses, ${coworkCount} Cowork, ${snapshot.planUsage?.length ?? 0} plan samples, ${Object.keys(machines).length} machine(s), ${(fs.statSync(OUT).size / 1024).toFixed(0)} KB, since ${SINCE}${REDACT ? ", redacted" : ""}.`,
   );
 }
 

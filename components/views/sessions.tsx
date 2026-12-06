@@ -138,7 +138,7 @@ export function SessionsView() {
                       <span className="flex items-center gap-1.5 text-[11px] text-muted">
                         {topModel && <Swatch color={modelColor(snapshot, topModel)} />}
                         {topModel ? modelLabel(topModel) : ""} · {v.session.project}
-                        {v.session.entrypoint !== "cli" ? ` · ${v.session.entrypoint}` : ""}
+                        {v.session.source !== "cowork" && v.session.entrypoint !== "cli" ? ` · ${v.session.entrypoint}` : ""}
                       </span>
                     </td>
                     <td className="px-3 py-2 text-right text-ink-2">{fmtDateTime(v.session.start)}</td>

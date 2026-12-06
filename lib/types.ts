@@ -35,8 +35,12 @@ export interface ToolStat {
   errors: number;
 }
 
+/** Where a session ran. Missing on sessions from before sources were tracked: those are "code". */
+export type Source = "code" | "cowork";
+
 export interface Session {
   id: string;
+  source?: Source;
   project: string;
   cwd: string;
   title: string | null;
@@ -108,6 +112,13 @@ export interface MachineStats {
   prompts: PromptStats;
 }
 
+/**
+ * One reading of plan utilisation from the Claude desktop app's plan-usage-history.json:
+ * [epochMs, 5-hour window %, 7-day window %]. Covers every product on the plan (chat, Cowork,
+ * Code), not only what the transcripts show. A window the app didn't report is null.
+ */
+export type PlanSample = [number, number | null, number | null];
+
 export interface Snapshot {
   version: 1;
   generatedAt: string;
@@ -122,6 +133,8 @@ export interface Snapshot {
    * only rewrites its own entry, so several machines can sync into one snapshot.
    */
   machines?: Record<string, MachineStats>;
+  /** Plan utilisation samples, merged across runs and machines, oldest first. */
+  planUsage?: PlanSample[];
   redacted: boolean;
 }
 
@@ -141,3 +154,5 @@ export function addUsage(a: Usage, b: Usage): Usage {
 
 export const totalTokens = (u: Usage) => u.in + u.out + u.cr + u.cw5 + u.cw1h;
 export const inputSide = (u: Usage) => u.in + u.cr + u.cw5 + u.cw1h;
+
+export const sourceOf = (s: Session): Source => s.source ?? "code";

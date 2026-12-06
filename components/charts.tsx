@@ -7,6 +7,8 @@ import {
   CartesianGrid,
   ComposedChart,
   Line,
+  LineChart,
+  ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -160,6 +162,61 @@ export function ContextCurve({ data }: { data: { i: number; t: number; ctx: numb
             <Area type="monotone" dataKey="out" stroke="var(--series-2)" strokeWidth={2} fill="var(--series-2)" fillOpacity={0.1} dot={false} />
             <Line type="monotone" dataKey="ctx" stroke="var(--series-1)" strokeWidth={2} dot={false} activeDot={{ r: 4, stroke: "var(--surface-1)", strokeWidth: 2 }} />
           </ComposedChart>
+        </ResponsiveContainer>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Plan utilisation readings over time, one line per window. Readings are irregular (taken when the
+ * desktop app checks), so the x axis is real time and every reading is marked.
+ */
+export function PlanUsageChart({ data }: { data: { t: number; fh: number | null; sd: number | null }[] }) {
+  const series: SeriesDef[] = [
+    { key: "fh", label: "5-hour window", color: "var(--series-1)" },
+    { key: "sd", label: "7-day window", color: "var(--series-3)" },
+  ];
+  const when = (t: number) => new Date(t).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  return (
+    <div>
+      <div className="mb-3">
+        <Legend items={series} />
+      </div>
+      <div style={{ height: 240 }}>
+        <ResponsiveContainer width="100%" height="100%">
+          <LineChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+            <CartesianGrid vertical={false} />
+            <XAxis
+              dataKey="t"
+              type="number"
+              scale="time"
+              domain={["dataMin", "dataMax"]}
+              tickFormatter={(t) => fmtDay(dayKey(new Date(Number(t))))}
+              tickLine={false}
+              minTickGap={32}
+            />
+            <YAxis domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} tickFormatter={(v) => `${v}%`} tickLine={false} axisLine={false} width={44} />
+            <ReferenceLine y={100} stroke="var(--axis)" strokeDasharray="4 4" />
+            <Tooltip
+              cursor={{ stroke: "var(--axis)" }}
+              content={(p) => <ChartTooltip {...(p as object)} series={series} format={(n) => `${Math.round(n)}%`} labelFormat={(l) => when(Number(l))} />}
+            />
+            {series.map((s) => (
+              <Line
+                key={s.key}
+                type="linear"
+                dataKey={s.key}
+                // The 5-hour window resets every few hours, so its readings are points: a line between
+                // readings days apart would invent usage in between. The 7-day window moves slowly enough to join.
+                stroke={s.key === "fh" ? "none" : s.color}
+                strokeWidth={2}
+                connectNulls
+                dot={{ r: s.key === "fh" ? 4 : 3, fill: s.color, stroke: "var(--surface-1)", strokeWidth: 1.5 }}
+                activeDot={{ r: 5, stroke: "var(--surface-1)", strokeWidth: 2 }}
+              />
+            ))}
+          </LineChart>
         </ResponsiveContainer>
       </div>
     </div>

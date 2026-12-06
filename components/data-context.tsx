@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { DEFAULT_FILTERS, type Filters, type RangeKey, type View, applyFilters } from "@/lib/aggregate";
-import type { Snapshot } from "@/lib/types";
+import type { Snapshot, Source } from "@/lib/types";
 
 interface DataState {
   snapshot: Snapshot;
@@ -22,6 +22,7 @@ function readUrl(): Filters {
     range: range && RANGES.includes(range) ? range : DEFAULT_FILTERS.range,
     project: q.get("project"),
     model: q.get("model"),
+    source: (["code", "cowork"] as Source[]).find((s) => s === q.get("source")) ?? null,
   };
 }
 
