@@ -20,13 +20,13 @@ export function Card({
 }) {
   const [showTable, setShowTable] = useState(false);
   return (
-    <section className={clsx("rise min-w-0 rounded-2xl border border-line bg-surface-1 p-4 sm:p-5", className)}>
-      <header className="mb-4 flex flex-wrap items-start justify-between gap-2">
+    <section className={clsx("min-w-0 rounded-2xl border border-line bg-surface-1 p-4 sm:p-5", className)}>
+      <header className="mb-4 flex flex-wrap items-start justify-between gap-x-4 gap-y-2 sm:flex-nowrap">
         <div className="min-w-0">
-          <h2 className="text-[15px] font-semibold tracking-tight text-ink">{title}</h2>
+          <h2 className="text-[15px] font-medium text-ink">{title}</h2>
           {subtitle && <p className="mt-0.5 text-[13px] text-muted">{subtitle}</p>}
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           {action}
           {table && (
             <div className="flex rounded-lg border border-line p-0.5 text-xs" role="group" aria-label="View">
@@ -93,31 +93,19 @@ export function StatTile({
   hero,
 }: {
   label: string;
-  value: string;
+  value: React.ReactNode;
   sub?: React.ReactNode;
   children?: React.ReactNode;
   hero?: boolean;
 }) {
   return (
-    <div
-      className={clsx(
-        "rise flex min-w-0 flex-col justify-between rounded-2xl border border-line bg-surface-1 p-4",
-        hero && "relative overflow-hidden",
-      )}
-    >
-      {hero && (
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -top-16 -right-10 h-48 w-48 rounded-full opacity-60 blur-3xl"
-          style={{ background: "var(--accent-wash)" }}
-        />
-      )}
-      <div className="relative">
+    <div className="flex min-w-0 flex-col justify-between rounded-2xl border border-line bg-surface-1 p-4">
+      <div>
         <p className="text-[13px] text-muted">{label}</p>
-        <p className={clsx("mt-1 font-semibold tracking-tight text-ink", hero ? "text-5xl sm:text-[56px]" : "text-2xl")}>{value}</p>
+        <p className={clsx("reading mt-1 text-ink", hero ? "text-5xl tracking-tight sm:text-[56px]" : "text-2xl")}>{value}</p>
         {sub && <p className="mt-1 text-[12px] text-muted">{sub}</p>}
       </div>
-      {children && <div className="relative mt-3">{children}</div>}
+      {children && <div className="mt-3">{children}</div>}
     </div>
   );
 }
@@ -246,7 +234,7 @@ export function BarList({
           <Tip content={r.tip ?? format(r.value)} className="group rounded-md outline-none focus-visible:ring-2 focus-visible:ring-accent">
             <div className="mb-1 flex items-baseline justify-between gap-3 text-[13px]">
               <span className="min-w-0 truncate text-ink">{r.label}</span>
-              <span className="tabular shrink-0 text-ink-2">
+              <span className="tabular shrink-0 font-mono text-[12px] text-ink-2">
                 {r.aside}
                 {format(r.value)}
               </span>

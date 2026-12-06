@@ -17,16 +17,9 @@ const WEEKDAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "
 function Flame({ lit, className }: { lit: boolean; className?: string }) {
   return (
     <svg viewBox="0 0 24 24" className={className} aria-hidden>
-      <defs>
-        <linearGradient id="flame" x1="0" y1="1" x2="0" y2="0">
-          <stop offset="0%" stopColor="var(--series-8)" />
-          <stop offset="55%" stopColor="var(--series-2)" />
-          <stop offset="100%" stopColor="var(--series-4)" />
-        </linearGradient>
-      </defs>
       <path
         d="M12 2.5c.6 3.2 3.9 4.9 4.9 8.4.9 3.3-.6 7.6-4.9 8.6-4.6 1-8.1-2.6-7.4-6.6.4-2.4 2-3.6 2.6-5.6.6 1.6.5 2.8 1.8 3.6C9.9 7.9 10.8 5 12 2.5z"
-        fill={lit ? "url(#flame)" : "var(--surface-3)"}
+        fill={lit ? "var(--series-2)" : "var(--surface-3)"}
       />
       <path d="M12.2 12.2c.4 1.5 2 2.2 1.9 4-.1 1.4-1.1 2.4-2.3 2.4-1.5 0-2.5-1.2-2.3-2.6.2-1.4 1.6-2 2.7-3.8z" fill={lit ? "var(--series-4)" : "var(--surface-2)"} opacity={0.9} />
     </svg>
@@ -61,7 +54,7 @@ function Badge({ m, next }: { m: Milestone; next: boolean }) {
         <span
           className={clsx(
             "grid h-10 w-10 place-items-center rounded-full",
-            m.earned ? "bg-accent text-white shadow-[0_0_24px_var(--accent-wash)]" : "bg-surface-3 text-muted",
+            m.earned ? "bg-accent text-white" : "bg-surface-3 text-muted",
           )}
         >
           {m.earned ? (
@@ -138,28 +131,23 @@ export function StreaksView() {
 
       <div className="space-y-4">
         {/* Hero */}
-        <section className="rise relative overflow-hidden rounded-2xl border border-line bg-surface-1 p-5 sm:p-7">
-          <div
-            aria-hidden
-            className="pointer-events-none absolute -top-24 -left-16 h-72 w-72 rounded-full opacity-50 blur-3xl"
-            style={{ background: cur > 0 ? "radial-gradient(circle, var(--series-2), transparent 65%)" : "var(--accent-wash)" }}
-          />
-          <div className="relative flex flex-col gap-6 sm:flex-row sm:items-center">
+        <section className="rounded-2xl border border-line bg-surface-1 p-5 sm:p-7">
+          <div className="flex flex-col gap-6 sm:flex-row sm:items-center">
             <div className="flex items-center gap-4">
-              <Flame lit={cur > 0} className={clsx("h-20 w-20 shrink-0 sm:h-24 sm:w-24", cur > 0 && "drop-shadow-[0_0_18px_rgba(217,89,38,0.45)]")} />
+              <Flame lit={cur > 0} className="h-20 w-20 shrink-0 sm:h-24 sm:w-24" />
               <div>
                 <p className="text-[13px] text-muted">Current streak</p>
-                <p className="text-6xl font-semibold tracking-tight text-ink sm:text-7xl">
+                <p className="reading text-6xl tracking-tight text-ink sm:text-7xl">
                   {cur}
-                  <span className="ml-2 text-xl font-medium text-ink-2 sm:text-2xl">day{cur === 1 ? "" : "s"}</span>
+                  <span className="ml-2 font-sans text-xl font-normal text-ink-2 sm:text-2xl">day{cur === 1 ? "" : "s"}</span>
                 </p>
               </div>
             </div>
             <div className="min-w-0 flex-1 sm:border-l sm:border-line sm:pl-6">
-              <p className="flex items-center gap-2 text-lg font-semibold text-ink">
+              <p className="flex items-baseline gap-2 text-lg font-medium text-ink">
                 {headline}
                 {(isRecord || tied) && (
-                  <span className="rounded-full bg-accent-wash px-2 py-0.5 text-[11px] font-semibold tracking-wide text-accent uppercase">
+                  <span className="text-[13px] font-normal text-accent">
                     {isRecord ? "Record" : "Tied"}
                   </span>
                 )}
@@ -275,7 +263,7 @@ export function StreaksView() {
                     <span className="flex items-center gap-2">
                       {r.start === r.end ? fmtDay(r.start) : `${fmtDay(r.start)} – ${fmtDay(r.end)}`}
                       {isCurrent && (
-                        <span className="rounded-full bg-accent-wash px-1.5 py-px text-[10px] font-semibold text-accent uppercase">Live</span>
+                        <span className="text-[12px] text-accent">Current</span>
                       )}
                     </span>
                   ),

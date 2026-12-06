@@ -5,13 +5,15 @@ export const fmtNum = (n: number) => (Math.abs(n) < 10_000 ? whole.format(Math.r
 export const fmtFull = (n: number) => whole.format(Math.round(n));
 
 export function fmtUSD(n: number, opts: { precise?: boolean } = {}) {
-  if (n === 0) return "$0";
+  if (n === 0) return "$0.00";
   if (Math.abs(n) < 0.01) return "<$0.01";
   if (Math.abs(n) >= 10_000 && !opts.precise) return `$${compact.format(n)}`;
   return new Intl.NumberFormat("en-US", {
     style: "currency",
     currency: "USD",
-    maximumFractionDigits: Math.abs(n) >= 100 && !opts.precise ? 0 : 2,
+    // One format everywhere below $10K: always cents, so figures line up and compare.
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
   }).format(n);
 }
 

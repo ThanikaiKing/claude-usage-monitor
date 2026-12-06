@@ -43,7 +43,7 @@ export function SessionDetailView({ id }: { id: string }) {
         <Link href="/sessions" className="text-[13px] text-muted hover:text-ink">
           ← Sessions
         </Link>
-        <h1 className="mt-2 text-2xl font-semibold tracking-tight text-ink sm:text-[28px]">{s.title ?? `Session ${s.id.slice(0, 8)}`}</h1>
+        <h1 className="mt-2 text-2xl font-medium tracking-tight text-ink sm:text-[28px]">{s.title ?? `Session ${s.id.slice(0, 8)}`}</h1>
         <p className="mt-1 text-[13px] text-muted">
           {s.project} · {fmtDateTime(s.start)} → {fmtDateTime(s.end)} · {s.entrypoint} {s.version && `v${s.version}`}
           {s.gitBranch && ` · ${s.gitBranch}`}

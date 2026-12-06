@@ -36,8 +36,6 @@
   --seq-4: #5598e7;
   --seq-5: #9ec5f4;
 
-  --glow: radial-gradient(60rem 30rem at 10% -10%, rgba(57, 135, 229, 0.16), transparent 60%),
-    radial-gradient(40rem 24rem at 100% 0%, rgba(144, 133, 233, 0.1), transparent 60%);
 }
 
 @media (prefers-color-scheme: light) {
@@ -69,7 +67,6 @@
     --seq-3: #3987e5;
     --seq-4: #256abf;
     --seq-5: #104281;
-    --glow: radial-gradient(60rem 30rem at 10% -10%, rgba(42, 120, 214, 0.08), transparent 60%);
   }
 }
 
@@ -101,7 +98,6 @@
   --seq-3: #3987e5;
   --seq-4: #256abf;
   --seq-5: #104281;
-  --glow: radial-gradient(60rem 30rem at 10% -10%, rgba(42, 120, 214, 0.08), transparent 60%);
 }
 
 @theme inline {
@@ -126,8 +122,6 @@ body {
 }
 
 body {
-  background-image: var(--glow);
-  background-attachment: fixed;
   min-height: 100vh;
 }
 
@@ -170,8 +164,16 @@ body {
     transform: none;
   }
 }
+
+/* Meter-style readings: mono, tabular figures. */
+.reading {
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+/* One entrance per page: the content block fades and rises once. */
 .rise {
-  animation: rise 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation: rise 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 @media (prefers-reduced-motion: reduce) {
   .rise {

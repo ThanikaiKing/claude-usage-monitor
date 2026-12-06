@@ -21,7 +21,7 @@ const NAV = [
 
 function Icon({ d }: { d: string }) {
   return (
-    <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
       <path d={d} />
     </svg>
   );
@@ -152,11 +152,12 @@ function FilterBar({ stacked = false }: { stacked?: boolean }) {
 function Brand({ compact = false }: { compact?: boolean }) {
   return (
     <Link href="/" className={clsx("flex items-center gap-2.5", !compact && "mb-8 px-2")}>
-      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-accent-wash text-accent">
-        <Icon d="M12 3v3m0 12v3M3 12h3m12 0h3M6.3 6.3l2.1 2.1m7.2 7.2l2.1 2.1m0-11.4l-2.1 2.1m-7.2 7.2l-2.1 2.1" />
+      {/* A meter dial: the product takes readings. */}
+      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-line text-ink">
+        <Icon d="M4.5 16a7.5 7.5 0 1 1 15 0M12 16l3.5-4.5" />
       </span>
       <span className="leading-tight">
-        <span className="block text-[14px] font-semibold text-ink">Usage Monitor</span>
+        <span className="block text-[14px] font-medium text-ink">Usage Monitor</span>
         <span className="block text-[11px] text-muted">Claude Code &amp; Cowork</span>
       </span>
     </Link>
@@ -238,7 +239,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="mx-auto flex min-h-screen max-w-[1440px]">
-      <aside className="sticky top-0 hidden h-screen w-56 shrink-0 flex-col border-r border-line px-3 py-5 lg:flex">
+      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-line px-3 py-5 lg:flex">
         <Brand />
         <nav className="flex flex-col gap-0.5" aria-label="Sections">
           {NAV.map((n) => (
@@ -258,8 +259,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
         </nav>
         <div className="mt-auto space-y-1 px-2 text-[11px] text-muted">
           <p>
-            Snapshot{" "}
-            {generated.toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: snapshot.timeZone })}
+            Read{" "}
+            <span className="reading">{generated.toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: snapshot.timeZone })}</span>
           </p>
           <p>{snapshot.timeZone}</p>
           {snapshot.redacted && <p>Redacted build</p>}
@@ -274,7 +275,12 @@ export function Shell({ children }: { children: React.ReactNode }) {
             <ThemeToggle />
           </div>
         </header>
-        <main className="flex-1 px-4 pt-5 pb-6 sm:px-6 lg:py-6">{children}</main>
+        <main className="flex-1 px-4 pt-5 pb-6 sm:px-6 lg:py-6">
+          {/* Keyed by route so each page gets one entrance, not one per card. */}
+          <div key={pathname} className="rise">
+            {children}
+          </div>
+        </main>
         <footer className="px-4 pb-6 text-[11px] text-muted sm:px-6">
           Costs are API-equivalent estimates at list prices; subscription plans bill differently.
         </footer>
@@ -286,7 +292,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
 export function PageHeader({ title, children }: { title: string; children?: React.ReactNode }) {
   return (
     <div className="mb-6">
-      <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-[28px]">{title}</h1>
+      <h1 className="text-2xl font-medium tracking-tight text-ink sm:text-[28px]">{title}</h1>
       {children && <p className="mt-1 max-w-2xl text-[14px] text-muted">{children}</p>}
     </div>
   );

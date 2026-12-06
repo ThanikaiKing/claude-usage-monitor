@@ -49,12 +49,12 @@ export function ModelsView() {
             {rows.map((r) => {
               const c = costOf(r.model, r.usage);
               return (
-                <section key={r.model} className="rise rounded-2xl border border-line bg-surface-1 p-4">
+                <section key={r.model} className="rounded-2xl border border-line bg-surface-1 p-4">
                   <p className="flex items-center gap-2 text-[13px] text-muted">
                     <Swatch color={modelColor(snapshot, r.model)} />
                     {r.label}
                   </p>
-                  <p className="mt-1 text-2xl font-semibold tracking-tight text-ink">{fmtUSD(r.cost)}</p>
+                  <p className="reading mt-1 text-2xl text-ink">{fmtUSD(r.cost)}</p>
                   <dl className="mt-3 grid grid-cols-2 gap-y-1 text-[12px]">
                     <dt className="text-muted">API calls</dt>
                     <dd className="tabular text-right text-ink-2">{fmtNum(r.mainCalls + r.subCalls)}</dd>
