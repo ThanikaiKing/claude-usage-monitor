@@ -34,15 +34,15 @@ export function SessionsView() {
   }, [views, q, sort]);
 
   const head = (key: SortKey, label: string) => (
-    <th className="px-3 py-2 text-right font-medium">
+    <th className="px-3 py-1 text-right font-normal">
       <button
         type="button"
-        className={clsx("inline-flex items-center gap-1 hover:text-ink", sort.key === key && "text-ink")}
+        className={clsx("step inline-flex h-8 items-center gap-1 hover:text-ink active:bg-accent-wash", sort.key === key && "text-accent")}
         onClick={() => setSort((s) => ({ key, dir: s.key === key ? ((-s.dir) as 1 | -1) : -1 }))}
         aria-label={`Sort by ${label}`}
       >
         {label}
-        <span aria-hidden className="text-[10px]">
+        <span aria-hidden className="text-[11px]">
           {sort.key === key ? (sort.dir === 1 ? "▲" : "▼") : ""}
         </span>
       </button>
@@ -61,7 +61,7 @@ export function SessionsView() {
             onChange={(e) => setQ(e.target.value)}
             placeholder="Search title or project"
             aria-label="Search sessions"
-            className="h-8 w-56 max-w-full rounded-lg border border-line bg-surface-2 px-3 text-[13px] text-ink outline-none placeholder:text-muted focus-visible:ring-2 focus-visible:ring-accent"
+            className="step h-8 w-56 max-w-full border border-muted bg-plane px-3 text-[13px] text-ink caret-accent placeholder:text-muted hover:border-ink-2 focus-visible:border-accent"
           />
         }
       >
@@ -79,7 +79,7 @@ export function SessionsView() {
                   const [key, dir] = e.target.value.split(":");
                   setSort({ key: key as SortKey, dir: Number(dir) as 1 | -1 });
                 }}
-                className="h-9 flex-1 rounded-lg border border-line bg-surface-2 px-2.5 text-[13px] text-ink"
+                className="step h-9 flex-1 border border-muted bg-plane px-2.5 text-[13px] text-ink hover:border-ink-2"
               >
                 <option value="start:-1">Newest first</option>
                 <option value="start:1">Oldest first</option>
@@ -93,7 +93,7 @@ export function SessionsView() {
             <ul className="divide-y divide-line">
               {rows.map(({ v, tokens, tools, topModel }) => (
                 <li key={v.session.id}>
-                  <Link href={`/sessions/${v.session.id}`} className="block py-3 active:bg-surface-2">
+                  <Link href={`/sessions/${v.session.id}`} className="step block py-3 hover:bg-surface-1 active:bg-accent-wash">
                     <div className="flex items-start justify-between gap-3">
                       <span className="min-w-0 text-[14px] leading-snug text-ink">
                         {v.session.title ?? <span className="text-muted">Untitled · {v.session.id.slice(0, 8)}</span>}
@@ -106,9 +106,15 @@ export function SessionsView() {
                         {v.session.project} · {fmtDateTime(v.session.start)}
                       </span>
                     </p>
-                    <p className="tabular mt-1 text-[12px] text-ink-2">
-                      {fmtDuration(v.session.activeMs)} · {v.session.prompts} prompt{v.session.prompts === 1 ? "" : "s"} · {tools} tool
-                      {tools === 1 ? "" : "s"} · {fmtNum(tokens)} tokens
+                    <p className="tabular mt-1 flex flex-wrap gap-x-3 text-[12px] text-ink-2">
+                      <span>{fmtDuration(v.session.activeMs)}</span>
+                      <span>
+                        {v.session.prompts} prompt{v.session.prompts === 1 ? "" : "s"}
+                      </span>
+                      <span>
+                        {tools} tool{tools === 1 ? "" : "s"}
+                      </span>
+                      <span>{fmtNum(tokens)} tokens</span>
                     </p>
                   </Link>
                 </li>
@@ -118,8 +124,8 @@ export function SessionsView() {
           <div className="hidden overflow-x-auto md:block">
             <table className="w-full min-w-[760px] text-[13px]">
               <thead className="text-muted">
-                <tr className="border-b border-line">
-                  <th className="px-3 py-2 text-left font-medium">Session</th>
+                <tr className="border-b border-rule-2">
+                  <th className="px-3 py-2 text-left font-normal">Session</th>
                   {head("start", "Started")}
                   {head("active", "Hands-on")}
                   {head("prompts", "Prompts")}
@@ -130,9 +136,9 @@ export function SessionsView() {
               </thead>
               <tbody className="tabular">
                 {rows.map(({ v, tokens, tools, topModel }) => (
-                  <tr key={v.session.id} className="border-b border-line last:border-0 hover:bg-surface-2">
+                  <tr key={v.session.id} className="border-b border-line last:border-0 hover:bg-surface-1">
                     <td className="max-w-[360px] px-3 py-2">
-                      <Link href={`/sessions/${v.session.id}`} className="block truncate text-ink hover:text-accent">
+                      <Link href={`/sessions/${v.session.id}`} className="step block truncate text-ink hover:text-accent">
                         {v.session.title ?? <span className="text-muted">Untitled · {v.session.id.slice(0, 8)}</span>}
                       </Link>
                       <span className="flex items-center gap-1.5 text-[11px] text-muted">

@@ -23,7 +23,7 @@ export function SessionDetailView({ id }: { id: string }) {
   if (!s) {
     return (
       <Card title="Session not found">
-        <Link href="/sessions" className="text-accent hover:underline">
+        <Link href="/sessions" className="step text-ink-2 underline decoration-dotted underline-offset-4 hover:text-accent">
           Back to sessions
         </Link>
       </Card>
@@ -39,14 +39,23 @@ export function SessionDetailView({ id }: { id: string }) {
 
   return (
     <>
-      <div className="mb-6">
-        <Link href="/sessions" className="text-[13px] text-muted hover:text-ink">
-          ← Sessions
+      <div className="mb-8">
+        <Link href="/sessions" className="step text-[13px] text-ink-2 underline decoration-dotted underline-offset-4 hover:text-accent">
+          <span className="text-muted" aria-hidden>
+            ../
+          </span>
+          Sessions
         </Link>
-        <h1 className="mt-2 text-2xl font-medium tracking-tight text-ink sm:text-[28px]">{s.title ?? `Session ${s.id.slice(0, 8)}`}</h1>
-        <p className="mt-1 text-[13px] text-muted">
-          {s.project} · {fmtDateTime(s.start)} → {fmtDateTime(s.end)} · {s.entrypoint} {s.version && `v${s.version}`}
-          {s.gitBranch && ` · ${s.gitBranch}`}
+        <h1 className="mt-3 text-[22px] text-ink sm:text-[26px]">{s.title ?? `Session ${s.id.slice(0, 8)}`}</h1>
+        <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-muted">
+          <span>{s.project}</span>
+          <span>
+            {fmtDateTime(s.start)} to {fmtDateTime(s.end)}
+          </span>
+          <span>
+            {s.entrypoint} {s.version && `v${s.version}`}
+          </span>
+          {s.gitBranch && <span>{s.gitBranch}</span>}
         </p>
       </div>
 

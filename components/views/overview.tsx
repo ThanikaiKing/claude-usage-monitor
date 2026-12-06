@@ -91,26 +91,26 @@ export function OverviewView() {
           </div>
 
           {/* Secondary readings: one compact strip, so the cost figure above leads. */}
-          <div className="grid grid-cols-2 overflow-hidden rounded-2xl border border-line bg-surface-1 md:grid-cols-4">
+          <div className="grid grid-cols-2 border border-line md:grid-cols-4">
             <Link
               href="/streaks"
-              className="group border-line px-4 py-3 outline-none transition-colors hover:bg-surface-2 focus-visible:bg-surface-2 max-md:border-b md:border-r"
+              className="step group border-line px-4 py-4 hover:bg-surface-1 active:bg-accent-wash max-md:border-b md:border-r"
             >
               <Reading label="Current streak" value={`${streak.current} day${streak.current === 1 ? "" : "s"}`}>
-                <span className="group-hover:text-accent">longest {streak.longest} days · see streaks →</span>
+                <span className="underline decoration-dotted underline-offset-4 group-hover:text-accent">longest {streak.longest} days</span>
               </Reading>
             </Link>
-            <div className="border-line px-4 py-3 max-md:border-b max-md:border-l md:border-r">
+            <div className="border-line px-4 py-4 max-md:border-b max-md:border-l md:border-r">
               <Reading label="Tool calls" value={fmtNum(t.toolCalls)}>
                 {fmtPct(t.toolCalls ? t.toolErrors / t.toolCalls : 0, 1)} returned errors
               </Reading>
             </div>
-            <div className="border-line px-4 py-3 md:border-r">
+            <div className="border-line px-4 py-4 md:border-r">
               <Reading label="Subagent runs" value={fmtNum(t.subagentRuns)}>
                 Explore, Plan, web-fetch…
               </Reading>
             </div>
-            <div className="border-line px-4 py-3 max-md:border-l">
+            <div className="border-line px-4 py-4 max-md:border-l">
               <Reading label="Cost per prompt" value={fmtUSD(t.prompts ? t.cost / t.prompts : 0)}>
                 {fmtNum(t.prompts ? totalTokens(t.usage) / t.prompts : 0)} tokens each
               </Reading>
@@ -128,7 +128,7 @@ export function OverviewView() {
             >
               <StackedDaily data={costRows} series={modelSeries} format={(n) => fmtUSD(n)} />
             </Card>
-            <div className="space-y-4">
+            <div className="min-w-0 space-y-4">
               <Card title="Where the money goes" subtitle="Share of estimated cost by token type">
                 <SegmentedBar
                   format={(n) => fmtUSD(n)}
@@ -196,8 +196,8 @@ export function OverviewView() {
               title="Top projects"
               subtitle="By estimated cost"
               action={
-                <Link href="/projects" className="text-[13px] text-accent hover:underline">
-                  All projects →
+                <Link href="/projects" className="step text-[12px] text-ink-2 underline decoration-dotted underline-offset-4 hover:text-accent">
+                  All projects
                 </Link>
               }
             >
@@ -224,15 +224,15 @@ export function OverviewView() {
                   <div className="grid grid-cols-3 gap-3">
                     <div>
                       <p className="text-[12px] text-muted">Est. cost</p>
-                      <p className="reading text-xl text-ink">{fmtUSD(legacy.cost)}</p>
+                      <p className="reading text-[20px] text-ink">{fmtUSD(legacy.cost)}</p>
                     </div>
                     <div>
                       <p className="text-[12px] text-muted">Sessions</p>
-                      <p className="reading text-xl text-ink">{fmtNum(snapshot.legacy.totalSessions)}</p>
+                      <p className="reading text-[20px] text-ink">{fmtNum(snapshot.legacy.totalSessions)}</p>
                     </div>
                     <div>
                       <p className="text-[12px] text-muted">Messages</p>
-                      <p className="reading text-xl text-ink">{fmtNum(snapshot.legacy.totalMessages)}</p>
+                      <p className="reading text-[20px] text-ink">{fmtNum(snapshot.legacy.totalMessages)}</p>
                     </div>
                   </div>
                   <BarList
@@ -283,9 +283,11 @@ function Dollars({ text }: { text: string }) {
 function Reading({ label, value, children }: { label: string; value: string; children: React.ReactNode }) {
   return (
     <>
-      <p className="text-[13px] text-muted">{label}</p>
-      <p className="reading mt-0.5 text-xl text-ink">{value}</p>
-      <p className="mt-0.5 truncate text-[12px] text-muted">{children}</p>
+      <div className="flex flex-col-reverse">
+        <p className="comment mt-1.5 text-[12px] text-ink-2 lowercase">{label}</p>
+        <p className="reading text-[22px] text-ink">{value}</p>
+      </div>
+      <p className="mt-1 truncate text-[12px] text-muted">{children}</p>
     </>
   );
 }

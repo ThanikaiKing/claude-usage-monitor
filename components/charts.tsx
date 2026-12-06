@@ -53,8 +53,8 @@ function ChartTooltip({
     .reverse();
   const total = rows.reduce((a, r) => a + r.value, 0);
   return (
-    <div className="min-w-44 rounded-lg border border-line bg-surface-2 px-3 py-2 text-[12px] shadow-xl">
-      <p className="mb-1.5 font-medium text-ink">{labelFormat ? labelFormat(label ?? "") : label}</p>
+    <div className="min-w-44 border border-rule-2 bg-surface-1 px-3 py-2 text-[12px]">
+      <p className="mb-1.5 border-b border-line pb-1 text-ink">{labelFormat ? labelFormat(label ?? "") : label}</p>
       {rows.length === 0 && <p className="text-muted">No activity</p>}
       {rows.map((r) => (
         <p key={r.key} className="flex items-center justify-between gap-4 py-0.5 text-ink-2">
@@ -114,11 +114,9 @@ export function StackedDaily({
                 stackId="a"
                 fill={s.color}
                 maxBarSize={barSize}
-                stroke="var(--surface-1)"
+                stroke="var(--plane)"
                 strokeWidth={i === 0 ? 0 : 1}
-                radius={i === series.length - 1 ? [4, 4, 0, 0] : 0}
-                isAnimationActive
-                animationDuration={600}
+                isAnimationActive={false}
               />
             ))}
           </BarChart>
@@ -159,8 +157,8 @@ export function ContextCurve({ data }: { data: { i: number; t: number; ctx: numb
                 />
               )}
             />
-            <Area type="monotone" dataKey="out" stroke="var(--series-2)" strokeWidth={2} fill="var(--series-2)" fillOpacity={0.1} dot={false} />
-            <Line type="monotone" dataKey="ctx" stroke="var(--series-1)" strokeWidth={2} dot={false} activeDot={{ r: 4, stroke: "var(--surface-1)", strokeWidth: 2 }} />
+            <Area type="stepAfter" dataKey="out" stroke="var(--series-2)" strokeWidth={1.5} fill="var(--series-2)" fillOpacity={0.12} dot={false} isAnimationActive={false} />
+            <Line type="stepAfter" dataKey="ctx" stroke="var(--series-1)" strokeWidth={1.5} dot={false} activeDot={{ r: 4, stroke: "var(--plane)", strokeWidth: 2 }} isAnimationActive={false} />
           </ComposedChart>
         </ResponsiveContainer>
       </div>
@@ -212,8 +210,9 @@ export function PlanUsageChart({ data }: { data: { t: number; fh: number | null;
                 stroke={s.key === "fh" ? "none" : s.color}
                 strokeWidth={2}
                 connectNulls
-                dot={{ r: s.key === "fh" ? 4 : 3, fill: s.color, stroke: "var(--surface-1)", strokeWidth: 1.5 }}
-                activeDot={{ r: 5, stroke: "var(--surface-1)", strokeWidth: 2 }}
+                isAnimationActive={false}
+                dot={{ r: s.key === "fh" ? 4 : 3, fill: s.color, stroke: "var(--plane)", strokeWidth: 1.5 }}
+                activeDot={{ r: 5, stroke: "var(--plane)", strokeWidth: 2 }}
               />
             ))}
           </LineChart>
@@ -236,7 +235,7 @@ export function Columns({ data, format, xLabel }: { data: { label: string; value
             cursor={{ fill: "var(--accent-wash)" }}
             content={(p) => <ChartTooltip {...(p as object)} series={[{ key: "value", label: "Sessions", color: "var(--series-1)" }]} format={format} />}
           />
-          <Bar dataKey="value" fill="var(--series-1)" radius={[4, 4, 0, 0]} maxBarSize={24} />
+          <Bar dataKey="value" fill="var(--series-1)" maxBarSize={24} isAnimationActive={false} />
         </BarChart>
       </ResponsiveContainer>
     </div>
@@ -254,7 +253,7 @@ function SeqScale({ unit }: { unit: string }) {
     <div className="mt-3 flex items-center gap-1.5 text-[11px] text-muted">
       <span>Less</span>
       {[0, 1, 2, 3, 4, 5].map((s) => (
-        <span key={s} className="h-2.5 w-2.5 rounded-[3px]" style={{ background: `var(--seq-${s})` }} />
+        <span key={s} className="h-2.5 w-2.5" style={{ background: `var(--seq-${s})` }} />
       ))}
       <span>More {unit}</span>
     </div>
@@ -271,7 +270,7 @@ export function WeekHourHeatmap({ grid, unit }: { grid: number[][]; unit: string
         <div className="grid grid-cols-[36px_repeat(24,minmax(0,1fr))] gap-[3px]">
           <span />
           {Array.from({ length: 24 }, (_, h) => (
-            <span key={h} className="text-center text-[10px] text-muted tabular">
+            <span key={h} className="text-center text-[11px] text-muted tabular">
               {h % 3 === 0 ? String(h).padStart(2, "0") : ""}
             </span>
           ))}
@@ -281,7 +280,7 @@ export function WeekHourHeatmap({ grid, unit }: { grid: number[][]; unit: string
               {grid[d].map((v, h) => (
                 <Tip
                   key={h}
-                  className="h-[22px] rounded-[4px] outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  className="h-[22px] outline-none focus-visible:ring-2 focus-visible:ring-accent"
                   content={
                     <>
                       <b>
@@ -292,7 +291,7 @@ export function WeekHourHeatmap({ grid, unit }: { grid: number[][]; unit: string
                     </>
                   }
                 >
-                  <div className="h-full w-full rounded-[4px]" style={{ background: seqStep(v, max) }} />
+                  <div className="h-full w-full" style={{ background: seqStep(v, max) }} />
                 </Tip>
               ))}
             </div>
@@ -326,7 +325,7 @@ export function ActivityCalendar({ days, today }: { days: CalendarDay[]; today: 
   return (
     <div className="overflow-x-auto pb-1">
       <div className="inline-flex gap-[3px]">
-        <div className="mr-1 flex flex-col gap-[3px] pt-5 text-[10px] text-muted">
+        <div className="mr-1 flex flex-col gap-[3px] pt-5 text-[11px] text-muted">
           {["Mon", "", "Wed", "", "Fri", "", "Sun"].map((l, i) => (
             <span key={i} className="h-3 leading-3">
               {l}
@@ -335,7 +334,7 @@ export function ActivityCalendar({ days, today }: { days: CalendarDay[]; today: 
         </div>
         {weeks.map((w, wi) => (
           <div key={wi} className="flex flex-col gap-[3px]">
-            <span className="h-[17px] text-[10px] whitespace-nowrap text-muted">
+            <span className="h-[17px] text-[11px] whitespace-nowrap text-muted">
               {w[0].getDate() <= 7 || wi === 0 ? monthFmt.format(w[0]) : ""}
             </span>
             {w.map((d) => {
@@ -345,7 +344,7 @@ export function ActivityCalendar({ days, today }: { days: CalendarDay[]; today: 
               return (
                 <Tip
                   key={k}
-                  className="h-3 w-3 rounded-[3px] outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  className="h-3 w-3 outline-none focus-visible:ring-2 focus-visible:ring-accent"
                   content={
                     <>
                       <b>{fmtDay(k)}</b>
@@ -361,7 +360,7 @@ export function ActivityCalendar({ days, today }: { days: CalendarDay[]; today: 
                   }
                 >
                   <div
-                    className="h-3 w-3 rounded-[3px]"
+                    className="h-3 w-3"
                     style={{ background: future ? "transparent" : seqStep(value(rec), max) }}
                   />
                 </Tip>

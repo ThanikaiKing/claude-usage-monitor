@@ -61,7 +61,7 @@ export function ProjectsView() {
                 rows={rows.map((r) => ({
                   key: r.project,
                   label: (
-                    <button type="button" className="hover:underline" onClick={() => setFilters({ project: filters.project === r.project ? null : r.project })}>
+                    <button type="button" className="step -my-1.5 py-1.5 text-left underline decoration-rule-2 decoration-dotted underline-offset-4 hover:text-accent hover:decoration-accent active:bg-accent-wash" onClick={() => setFilters({ project: filters.project === r.project ? null : r.project })}>
                       {r.project}
                     </button>
                   ),

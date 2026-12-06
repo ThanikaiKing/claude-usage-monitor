@@ -14,15 +14,21 @@ const WEEKLY_GOAL = 5;
 const MON_FIRST = [1, 2, 3, 4, 5, 6, 0];
 const WEEKDAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
-function Flame({ lit, className }: { lit: boolean; className?: string }) {
+/** A progress bar typed in cells: # for done, . for to go, | at the previous best. */
+function TypedBar({ value, target, marker, label }: { value: number; target: number; marker?: number; label: string }) {
+  const cells = 32;
+  const filled = Math.min(cells, Math.round((value / Math.max(target, 1)) * cells));
+  const mark = marker ? Math.min(cells - 1, Math.round((marker / Math.max(target, 1)) * cells)) : -1;
   return (
-    <svg viewBox="0 0 24 24" className={className} aria-hidden>
-      <path
-        d="M12 2.5c.6 3.2 3.9 4.9 4.9 8.4.9 3.3-.6 7.6-4.9 8.6-4.6 1-8.1-2.6-7.4-6.6.4-2.4 2-3.6 2.6-5.6.6 1.6.5 2.8 1.8 3.6C9.9 7.9 10.8 5 12 2.5z"
-        fill={lit ? "var(--series-2)" : "var(--surface-3)"}
-      />
-      <path d="M12.2 12.2c.4 1.5 2 2.2 1.9 4-.1 1.4-1.1 2.4-2.3 2.4-1.5 0-2.5-1.2-2.3-2.6.2-1.4 1.6-2 2.7-3.8z" fill={lit ? "var(--series-4)" : "var(--surface-2)"} opacity={0.9} />
-    </svg>
+    <p role="img" aria-label={label} className="overflow-hidden text-[15px] leading-none whitespace-nowrap">
+      <span className="text-muted">[</span>
+      {Array.from({ length: cells }, (_, i) => (
+        <span key={i} className={i === mark ? "text-ink" : i < filled ? "text-accent" : "text-rule-2"}>
+          {i === mark ? "|" : i < filled ? "#" : "."}
+        </span>
+      ))}
+      <span className="text-muted">]</span>
+    </p>
   );
 }
 
@@ -30,7 +36,7 @@ function Badge({ m, next }: { m: Milestone; next: boolean }) {
   const pct = Math.min(1, m.value / m.target);
   return (
     <Tip
-      className="outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-xl"
+      className="outline-none focus-visible:ring-2 focus-visible:ring-accent"
       content={
         <>
           <b>{m.label}</b>
@@ -47,32 +53,18 @@ function Badge({ m, next }: { m: Milestone; next: boolean }) {
     >
       <div
         className={clsx(
-          "flex h-full flex-col items-center gap-2 rounded-xl border p-3 text-center transition-colors",
-          m.earned ? "border-accent/40 bg-accent-wash" : next ? "border-line bg-surface-2" : "border-line opacity-55",
+          "step flex h-full flex-col items-start gap-2 border p-3 text-left",
+          m.earned ? "border-accent bg-accent-wash" : next ? "border-rule-2 bg-surface-1" : "border-line text-muted",
         )}
       >
-        <span
-          className={clsx(
-            "grid h-10 w-10 place-items-center rounded-full",
-            m.earned ? "bg-accent text-white" : "bg-surface-3 text-muted",
-          )}
-        >
-          {m.earned ? (
-            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-              <path d="M5 12.5l4.5 4.5L19 7.5" />
-            </svg>
-          ) : (
-            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden>
-              <rect x="5" y="11" width="14" height="9" rx="2" />
-              <path d="M8 11V8a4 4 0 0 1 8 0v3" />
-            </svg>
-          )}
+        <span aria-hidden className={clsx("text-[13px]", m.earned ? "text-accent" : "text-muted")}>
+          {m.earned ? "[x]" : "[ ]"}
         </span>
-        <span className={clsx("text-[12px] leading-tight font-medium", m.earned ? "text-ink" : "text-ink-2")}>{m.label}</span>
+        <span className={clsx("text-[12px] leading-tight", m.earned ? "text-ink" : "text-ink-2")}>{m.label}</span>
         {!m.earned && (
           <span className="mt-auto w-full">
-            <span className="block h-1.5 w-full rounded-full bg-surface-3">
-              <span className="block h-1.5 rounded-full bg-accent" style={{ width: `${pct * 100}%` }} />
+            <span className="block h-1.5 w-full bg-surface-3">
+              <span className="bar-fill block h-1.5 w-full bg-accent" style={{ transform: `scaleX(${pct})` }} />
             </span>
             <span className="tabular mt-1 block text-[11px] text-muted">
               {fmtNum(m.value)}/{fmtNum(m.target)}
@@ -130,55 +122,36 @@ export function StreaksView() {
       </PageHeader>
 
       <div className="space-y-4">
-        {/* Hero */}
-        <section className="rounded-2xl border border-line bg-surface-1 p-5 sm:p-7">
-          <div className="flex flex-col gap-6 sm:flex-row sm:items-center">
-            <div className="flex items-center gap-4">
-              <Flame lit={cur > 0} className="h-20 w-20 shrink-0 sm:h-24 sm:w-24" />
-              <div>
-                <p className="text-[13px] text-muted">Current streak</p>
-                <p className="reading text-6xl tracking-tight text-ink sm:text-7xl">
-                  {cur}
-                  <span className="ml-2 font-sans text-xl font-normal text-ink-2 sm:text-2xl">day{cur === 1 ? "" : "s"}</span>
-                </p>
+        {/* The current run, read out at size. */}
+        <section className="border border-line">
+          <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+            <div className="flex flex-col justify-end border-line p-5 max-lg:border-b sm:p-7 lg:border-r">
+              <div className="flex flex-col-reverse">
+                <p className="comment mt-3 text-[13px] text-ink-2">current streak, in days</p>
+                <p className={clsx("reading text-[88px] sm:text-[120px]", cur > 0 ? "text-accent" : "text-muted")}>{cur}</p>
               </div>
             </div>
-            <div className="min-w-0 flex-1 sm:border-l sm:border-line sm:pl-6">
-              <p className="flex items-baseline gap-2 text-lg font-medium text-ink">
+            <div className="min-w-0 p-5 sm:p-7">
+              <h2 className="flex flex-wrap items-baseline gap-x-3 text-[18px] text-ink">
                 {headline}
-                {(isRecord || tied) && (
-                  <span className="text-[13px] font-normal text-accent">
-                    {isRecord ? "Record" : "Tied"}
-                  </span>
-                )}
-              </p>
-              <p className="mt-1 text-[14px] text-ink-2">{message}</p>
-              <div className="mt-4">
-                <div className="mb-1.5 flex justify-between text-[12px] text-muted">
+                {(isRecord || tied) && <span className="bg-accent px-1.5 text-[12px] text-accent-ink">{isRecord ? "Record" : "Tied"}</span>}
+              </h2>
+              <p className="mt-2 text-[14px] text-ink-2">{message}</p>
+              <div className="mt-6">
+                <div className="mb-2 flex justify-between gap-3 text-[12px] text-muted">
                   <span>Progress to {isRecord ? "your next day" : "a new record"}</span>
                   <span className="tabular">
                     {cur} / {target} days
                   </span>
                 </div>
-                <div className="relative h-2.5 w-full rounded-full bg-surface-3">
-                  <div
-                    className="h-2.5 rounded-full transition-[width] duration-700"
-                    style={{ width: `${Math.min(100, (cur / target) * 100)}%`, background: "linear-gradient(90deg, var(--series-2), var(--series-4))" }}
-                  />
-                  {best > 0 && (
-                    <span
-                      className="absolute -top-1 h-[18px] w-0.5 rounded bg-ink-2"
-                      style={{ left: `${(best / target) * 100}%` }}
-                      title={`Previous best: ${best} days`}
-                    />
-                  )}
-                </div>
-                {best > 0 && <p className="mt-1.5 text-[11px] text-muted">Marker shows your previous best ({best} days).</p>}
+                <TypedBar value={cur} target={target} marker={best > 0 ? best : undefined} label={`${cur} of ${target} days`} />
+                {best > 0 && <p className="mt-2 text-[11px] text-muted">Marker shows your previous best ({best} days).</p>}
               </div>
               {st.current && (
-                <p className="mt-3 text-[12px] text-muted">
-                  Running since {fmtDay(st.current.start)} · {fmtNum(st.current.prompts)} prompts in this streak
-                  {st.activeToday ? ` · ${fmtNum(st.todayPrompts)} today` : ""}
+                <p className="mt-4 flex flex-wrap gap-x-4 gap-y-1 border-t border-line pt-4 text-[12px] text-muted">
+                  <span>Running since {fmtDay(st.current.start)}</span>
+                  <span>{fmtNum(st.current.prompts)} prompts in this streak</span>
+                  {st.activeToday && <span>{fmtNum(st.todayPrompts)} today</span>}
                 </p>
               )}
             </div>
@@ -203,11 +176,11 @@ export function StreaksView() {
                   const hitGoal = w.activeDays >= WEEKLY_GOAL;
                   const isThisWeek = wi === st.weeks.length - 1;
                   return (
-                    <div key={w.start} className={clsx("flex flex-col items-center gap-1 rounded-lg py-1.5", isThisWeek && "bg-surface-2")}>
+                    <div key={w.start} className={clsx("flex flex-col items-center gap-1 py-1.5", isThisWeek && "bg-accent-wash")}>
                       {w.days.map((d) => (
                         <Tip
                           key={d.day}
-                          className="rounded-full outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                          className="outline-none focus-visible:ring-2 focus-visible:ring-accent"
                           content={
                             <>
                               <b>{fmtDay(d.day)}</b>
@@ -218,17 +191,17 @@ export function StreaksView() {
                         >
                           <span
                             className={clsx(
-                              "block h-3.5 w-3.5 rounded-full",
-                              d.future ? "border border-dashed border-line" : d.active ? "" : "bg-surface-3",
+                              "block h-3.5 w-3.5",
+                              d.future ? "border border-dashed border-rule-2" : d.active ? "" : "bg-surface-3",
                             )}
-                            style={d.active ? { background: hitGoal ? "var(--accent)" : "var(--seq-2)" } : undefined}
+                            style={d.active ? { background: hitGoal ? "var(--accent)" : "var(--seq-3)" } : undefined}
                           />
                         </Tip>
                       ))}
-                      <span className={clsx("tabular mt-1 text-[11px]", hitGoal ? "font-semibold text-ink" : "text-muted")}>
+                      <span className={clsx("tabular mt-1 text-[11px]", hitGoal ? "text-accent" : "text-muted")}>
                         {w.activeDays}/7
                       </span>
-                      <span className="text-[10px] whitespace-nowrap text-muted">
+                      <span className="text-[11px] whitespace-nowrap text-muted">
                         {isThisWeek
                           ? "now"
                           : wi === 0 || Number(w.start.slice(8)) <= 7
@@ -248,7 +221,7 @@ export function StreaksView() {
                       ? `, still reachable with ${WEEKLY_GOAL - thisWeek.activeDays} more`
                       : ", out of reach this week, so aim for next"
                   }.`}{" "}
-              Brighter dots are weeks that hit the goal.
+              Brighter cells are weeks that hit the goal.
             </p>
           </Card>
 
@@ -263,12 +236,12 @@ export function StreaksView() {
                     <span className="flex items-center gap-2">
                       {r.start === r.end ? fmtDay(r.start) : `${fmtDay(r.start)} – ${fmtDay(r.end)}`}
                       {isCurrent && (
-                        <span className="text-[12px] text-accent">Current</span>
+                        <span className="bg-accent px-1 text-[11px] text-accent-ink">Current</span>
                       )}
                     </span>
                   ),
                   value: r.length,
-                  color: isCurrent ? "var(--series-2)" : "var(--series-1)",
+                  color: isCurrent ? "var(--accent)" : "var(--seq-3)",
                   tip: `${fmtNum(r.prompts)} prompts across ${r.length} days`,
                 };
               })}
@@ -277,7 +250,7 @@ export function StreaksView() {
         </div>
 
         <Card title="Milestones" subtitle={`${earned} of ${allBadges.length} earned · hover a badge for progress`}>
-          <div className="space-y-5">
+          <div className="divide-y divide-line">
             {(
               [
                 ["Streaks", st.milestones.streak],
@@ -287,8 +260,8 @@ export function StreaksView() {
             ).map(([label, list]) => {
               const nextId = list.find((m) => !m.earned)?.id;
               return (
-                <div key={label}>
-                  <p className="mb-2 text-[13px] font-medium text-ink-2">{label}</p>
+                <div key={label} className="grid gap-3 py-4 first:pt-0 last:pb-0 md:grid-cols-[9rem_minmax(0,1fr)]">
+                  <h3 className="text-[13px] text-ink-2 md:pt-3">{label}</h3>
                   <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-7">
                     {list.map((m) => (
                       <Badge key={m.id} m={m} next={m.id === nextId} />
@@ -308,7 +281,7 @@ export function StreaksView() {
                 key: String(d),
                 label: WEEKDAY_NAMES[d],
                 value: st.weekdayRate[d],
-                color: d === strongest ? "var(--series-2)" : "var(--series-1)",
+                color: d === strongest ? "var(--accent)" : "var(--seq-3)",
               }))}
             />
           </Card>

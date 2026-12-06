@@ -72,14 +72,14 @@ export function ToolsView() {
               />
               <div className="mt-4 flex gap-4 text-[12px] text-ink-2">
                 <span className="flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-full" style={{ background: seriesSlot(0) }} /> Built-in
+                  <span className="h-2.5 w-2.5" style={{ background: seriesSlot(0) }} /> Built-in
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-full" style={{ background: seriesSlot(2) }} /> MCP
+                  <span className="h-2.5 w-2.5" style={{ background: seriesSlot(2) }} /> MCP
                 </span>
               </div>
             </Card>
-            <div className="space-y-4">
+            <div className="min-w-0 space-y-4">
               <Card title="By source" subtitle="Built-in tools vs each MCP server">
                 <BarList
                   format={fmtNum}

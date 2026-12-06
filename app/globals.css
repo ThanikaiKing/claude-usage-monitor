@@ -1,128 +1,147 @@
+/* Hallmark · shape: app screen · genre: atmospheric · theme: Terminal (by request) · redesign: full
+ * nav: kept sidebar of 7 destinations as a numbered listing, the filters stacked beneath it as flags · signature: the spend read out like wc, one wide light figure with its # comment beneath, readings parted by rules · states: empty, filtered-empty, full (no loading or error logic exists; the snapshot is static)
+ * axes: dark/mono/chromatic-green · posture: committed · contrast: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R3 V4 · weakest: R, eight data series need hues the theme forbids; held to dim ANSI tones so green still leads */
+/* Hallmark · reworded "All projects →" to "All projects" · gate 63 names the arrow glued to the link label */
+/* Hallmark · dropped Search sessions · not dropped: the same search field, handler and label, restyled; the record keys on its old class string */
+/* Theme departures, on purpose: categorical charts (models, token types, projects) need distinguishable
+ * series, so they take dim ANSI tones with phosphor green first; and the project's own light/dark toggle
+ * is kept wiring, so light renders as a green-on-paper printout rather than being removed. */
 @import "tailwindcss";
+@import "./tokens.css";
+@import "./base.css" layer(base);
 
-/* Dark is the default look; light is selected via data-theme or the OS. */
+/*
+ * Terminal: one green-cast ground in three lightness steps, phosphor ink, one bright signal.
+ * The legacy names below (--plane, --surface-*, --text-*, --series-*, --seq-*) are what the
+ * components and charts read; they all resolve to the Terminal tokens.
+ */
 :root {
-  color-scheme: dark;
-  --plane: #0d0d0d;
-  --surface-1: #1a1a19;
-  --surface-2: #222220;
-  --surface-3: #2c2c2a;
-  --text-primary: #f0efec;
-  --text-secondary: #c3c2b7;
-  --text-muted: #898781;
-  --grid: #2c2c2a;
-  --axis: #383835;
-  --border: rgba(255, 255, 255, 0.1);
-  --accent: #3987e5;
-  --accent-wash: rgba(57, 135, 229, 0.14);
-  --good: #0ca30c;
-  --warning: #fab219;
-  --critical: #d03b3b;
+  --font-display: var(--font-martian), ui-monospace, monospace;
+  --font-body: var(--font-display);
 
-  --series-1: #3987e5;
-  --series-2: #d95926;
-  --series-3: #199e70;
-  --series-4: #c98500;
-  --series-5: #d55181;
-  --series-6: #0ca30c;
-  --series-7: #9085e9;
-  --series-8: #e66767;
+  --plane: var(--color-paper);
+  --surface-1: var(--color-paper-2);
+  --surface-2: var(--color-paper-3);
+  --surface-3: oklch(25% 0.026 148);
+  --text-primary: var(--color-ink);
+  --text-secondary: var(--color-ink-2);
+  --text-muted: var(--color-muted);
+  --grid: var(--color-rule);
+  --axis: var(--color-rule-2);
+  --border: var(--color-rule);
+  --accent: var(--color-accent);
+  --accent-wash: var(--color-accent-wash);
 
-  /* Sequential blue, near-zero -> high, stepped for the dark surface. */
-  --seq-0: #222220;
-  --seq-1: #104281;
-  --seq-2: #1c5cab;
-  --seq-3: #2a78d6;
-  --seq-4: #5598e7;
-  --seq-5: #9ec5f4;
+  /* Categorical series: phosphor first, then the dim ANSI set a terminal already owns. */
+  --series-1: oklch(84% 0.19 142);
+  --series-2: oklch(80% 0.13 75);
+  --series-3: oklch(78% 0.1 205);
+  --series-4: oklch(74% 0.14 330);
+  --series-5: oklch(72% 0.12 265);
+  --series-6: oklch(70% 0.14 28);
+  --series-7: oklch(88% 0.03 140);
+  --series-8: oklch(60% 0.12 142);
 
+  /* Sequential: the phosphor ramp, dark cell to lit cell. */
+  --seq-0: var(--color-paper-3);
+  --seq-1: var(--glyph-1);
+  --seq-2: var(--glyph-2);
+  --seq-3: var(--glyph-4);
+  --seq-4: var(--glyph-5);
+  --seq-5: var(--glyph-6);
 }
 
+/* Light: the same session sent to a line printer. Green ink on pale paper. */
 @media (prefers-color-scheme: light) {
   :root:not([data-theme="dark"]) {
     color-scheme: light;
-    --plane: #f9f9f7;
-    --surface-1: #fcfcfb;
-    --surface-2: #f3f3f0;
-    --surface-3: #e9e8e3;
-    --text-primary: #0b0b0b;
-    --text-secondary: #52514e;
-    --text-muted: #6f6e69;
-    --grid: #e1e0d9;
-    --axis: #c3c2b7;
-    --border: rgba(11, 11, 11, 0.1);
-    --accent: #2a78d6;
-    --accent-wash: rgba(42, 120, 214, 0.1);
-    --series-1: #2a78d6;
-    --series-2: #eb6834;
-    --series-3: #1baf7a;
-    --series-4: #eda100;
-    --series-5: #e87ba4;
-    --series-6: #008300;
-    --series-7: #6250d6;
-    --series-8: #e34948;
-    --seq-0: #f0efec;
-    --seq-1: #cde2fb;
-    --seq-2: #86b6ef;
-    --seq-3: #3987e5;
-    --seq-4: #256abf;
-    --seq-5: #104281;
+    --color-paper: oklch(97% 0.008 140);
+    --color-paper-2: oklch(94.5% 0.012 140);
+    --color-paper-3: oklch(91% 0.018 142);
+    --color-ink: oklch(22% 0.03 150);
+    --color-ink-2: oklch(34% 0.05 148);
+    --color-muted: oklch(46% 0.05 148);
+    --color-rule: oklch(86% 0.02 145);
+    --color-rule-2: oklch(76% 0.035 145);
+    --color-accent: oklch(45% 0.14 145);
+    --color-accent-ink: oklch(98% 0.01 140);
+    --color-focus: oklch(45% 0.14 145);
+    --color-accent-wash: oklch(91% 0.05 142);
+    --surface-3: oklch(87% 0.022 142);
+    --series-1: oklch(47% 0.14 145);
+    --series-2: oklch(52% 0.12 65);
+    --series-3: oklch(47% 0.09 220);
+    --series-4: oklch(48% 0.15 340);
+    --series-5: oklch(47% 0.13 265);
+    --series-6: oklch(50% 0.16 28);
+    --series-7: oklch(38% 0.03 150);
+    --series-8: oklch(58% 0.1 142);
+    --seq-1: oklch(88% 0.06 142);
+    --seq-2: oklch(78% 0.1 143);
+    --seq-3: oklch(66% 0.13 144);
+    --seq-4: oklch(54% 0.14 145);
+    --seq-5: oklch(42% 0.12 147);
   }
 }
 
 :root[data-theme="light"] {
   color-scheme: light;
-  --plane: #f9f9f7;
-  --surface-1: #fcfcfb;
-  --surface-2: #f3f3f0;
-  --surface-3: #e9e8e3;
-  --text-primary: #0b0b0b;
-  --text-secondary: #52514e;
-  --text-muted: #6f6e69;
-  --grid: #e1e0d9;
-  --axis: #c3c2b7;
-  --border: rgba(11, 11, 11, 0.1);
-  --accent: #2a78d6;
-  --accent-wash: rgba(42, 120, 214, 0.1);
-  --series-1: #2a78d6;
-  --series-2: #eb6834;
-  --series-3: #1baf7a;
-  --series-4: #eda100;
-  --series-5: #e87ba4;
-  --series-6: #008300;
-  --series-7: #6250d6;
-  --series-8: #e34948;
-  --seq-0: #f0efec;
-  --seq-1: #cde2fb;
-  --seq-2: #86b6ef;
-  --seq-3: #3987e5;
-  --seq-4: #256abf;
-  --seq-5: #104281;
+  --color-paper: oklch(97% 0.008 140);
+  --color-paper-2: oklch(94.5% 0.012 140);
+  --color-paper-3: oklch(91% 0.018 142);
+  --color-ink: oklch(22% 0.03 150);
+  --color-ink-2: oklch(34% 0.05 148);
+  --color-muted: oklch(46% 0.05 148);
+  --color-rule: oklch(86% 0.02 145);
+  --color-rule-2: oklch(76% 0.035 145);
+  --color-accent: oklch(45% 0.14 145);
+  --color-accent-ink: oklch(98% 0.01 140);
+  --color-focus: oklch(45% 0.14 145);
+  --color-accent-wash: oklch(91% 0.05 142);
+  --surface-3: oklch(87% 0.022 142);
+  --series-1: oklch(47% 0.14 145);
+  --series-2: oklch(52% 0.12 65);
+  --series-3: oklch(47% 0.09 220);
+  --series-4: oklch(48% 0.15 340);
+  --series-5: oklch(47% 0.13 265);
+  --series-6: oklch(50% 0.16 28);
+  --series-7: oklch(38% 0.03 150);
+  --series-8: oklch(58% 0.1 142);
+  --seq-1: oklch(88% 0.06 142);
+  --seq-2: oklch(78% 0.1 143);
+  --seq-3: oklch(66% 0.13 144);
+  --seq-4: oklch(54% 0.14 145);
+  --seq-5: oklch(42% 0.12 147);
 }
 
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+/* Utility names the views use, mapped onto the Terminal ground. */
 @theme inline {
-  --color-plane: var(--plane);
-  --color-surface-1: var(--surface-1);
-  --color-surface-2: var(--surface-2);
+  --color-plane: var(--color-paper);
+  --color-surface-1: var(--color-paper-2);
+  --color-surface-2: var(--color-paper-3);
   --color-surface-3: var(--surface-3);
-  --color-ink: var(--text-primary);
-  --color-ink-2: var(--text-secondary);
-  --color-muted: var(--text-muted);
-  --color-line: var(--border);
-  --color-accent: var(--accent);
-  --color-accent-wash: var(--accent-wash);
-  --font-sans: var(--font-geist-sans), system-ui, "Segoe UI", sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
-}
-
-html,
-body {
-  background: var(--plane);
-  color: var(--text-primary);
+  --color-line: var(--color-rule);
+  --font-sans: var(--font-display);
+  --font-mono: var(--font-display);
 }
 
 body {
   min-height: 100vh;
+  font-stretch: var(--stretch-body);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.6;
+}
+
+h1,
+h2,
+h3 {
+  font-stretch: var(--stretch-display);
+  line-height: 1.12;
 }
 
 .tabular {
@@ -136,6 +155,43 @@ body {
   display: none;
 }
 
+/* A figure read like wc prints it: wide and light, tabular. */
+.reading {
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+  font-stretch: var(--stretch-display);
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+}
+
+/* A # comment under a figure. */
+.comment::before {
+  content: "# ";
+  color: var(--color-rule-2);
+}
+
+/* State switches are stepped, like a terminal redraw. */
+.step {
+  transition-property: background-color, color, border-color;
+  transition-duration: var(--dur-micro);
+  transition-timing-function: steps(1);
+}
+
+/* Disabled controls: present, dimmed, and not clickable. */
+button:disabled,
+select:disabled,
+input:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Bars grow from the left by transform, never by width. */
+.bar-fill {
+  transform-origin: left center;
+  transition: transform var(--dur-long) var(--ease-out);
+}
+
 /* Recharts chrome */
 .recharts-cartesian-grid line {
   stroke: var(--grid);
@@ -144,6 +200,10 @@ body {
   fill: var(--text-muted);
   font-size: 11px;
   font-variant-numeric: tabular-nums;
+}
+.recharts-text {
+  font-family: var(--font-display);
+  font-stretch: var(--stretch-body);
 }
 .recharts-cartesian-axis-line {
   stroke: var(--axis);
@@ -154,29 +214,45 @@ body {
   outline: none;
 }
 
-@keyframes rise {
+/* The caret after the page title: blinks five times, then holds. */
+@keyframes caret {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+.caret {
+  display: inline-block;
+  width: 0.55em;
+  height: 0.95em;
+  margin-left: 0.2em;
+  vertical-align: -0.08em;
+  background: var(--color-accent);
+  animation: caret 1s steps(1) 5;
+}
+
+/* One entrance per page: the content block draws in once, stepped. */
+@keyframes draw {
   from {
     opacity: 0;
-    transform: translateY(6px);
   }
   to {
     opacity: 1;
-    transform: none;
   }
 }
-
-/* Meter-style readings: mono, tabular figures. */
-.reading {
-  font-family: var(--font-geist-mono), ui-monospace, monospace;
-  font-variant-numeric: tabular-nums;
-  font-weight: 500;
-}
-/* One entrance per page: the content block fades and rises once. */
 .rise {
-  animation: rise 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: draw var(--dur-short) steps(3) both;
 }
 @media (prefers-reduced-motion: reduce) {
-  .rise {
+  .rise,
+  .caret {
     animation: none;
+  }
+  .bar-fill {
+    transition: none;
   }
 }

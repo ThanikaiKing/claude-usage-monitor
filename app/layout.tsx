@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Martian_Mono } from "next/font/google";
 import "./globals.css";
 import { DataProvider } from "@/components/data-context";
 import { Shell } from "@/components/shell";
 import { loadSnapshot } from "@/lib/snapshot";
 
-const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
-const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
+// Every glyph is Martian Mono: heads wide, text narrow, through the width axis.
+const martian = Martian_Mono({ variable: "--font-martian", subsets: ["latin"], axes: ["wdth"] });
 
 export const metadata: Metadata = {
   title: "Claude Code Usage",
@@ -18,11 +18,11 @@ const themeBoot = `try{var t=localStorage.getItem("theme");if(t==="light"||t==="
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" className={martian.variable} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeBoot }} />
       </head>
-      <body className={`${geistSans.variable} ${geistMono.variable} font-sans antialiased`}>
+      <body className="font-sans antialiased">
         <DataProvider snapshot={loadSnapshot()}>
           <Shell>{children}</Shell>
         </DataProvider>
